@@ -1,30 +1,22 @@
-# 🎯 John's AI — Customer Support Multi-Agent System
+# 🤖 John's AI — Customer Support Multi-Agent System
 
-A Generative AI–powered multi-agent system that lets customer support executives interact with both **structured customer data** (SQL) and **unstructured policy documents** (RAG) through a unified natural language interface.
+A Generative AI–powered multi-agent system that enables customer support executives to interact with both **structured customer data** (SQL) and **unstructured policy documents** (RAG) through a unified natural language interface.
 
 ---
 
 ## Architecture
 
 ```
-User (Streamlit UI)
+User (Gradio UI)
         │
-        ▼
- LangGraph Orchestrator
-  (Intent classification)
+        ▼ HTTP requests
+MCP Server (FastAPI — port 8000)
         │
    ┌────┴────┐
    │         │
 SQL Agent   RAG Agent
    │         │
 SQLite DB  FAISS + PDF chunks
-   │         │
-   └────┬────┘
-        │
-   MCP Server (FastAPI)
-   /tools/query_customers
-   /tools/query_policies
-   /tools/ingest_pdf
 ```
 
 ### Components
@@ -33,11 +25,86 @@ SQLite DB  FAISS + PDF chunks
 |-----------|-----------|------|
 | **Orchestrator** | LangGraph `StateGraph` | Classifies intent → routes to correct agent |
 | **SQL Agent** | LangChain + GPT-4o-mini | NL → SQL → formatted answer |
-| **RAG Agent** | FAISS + text-embedding-3-small + GPT-4o-mini | PDF chunking, embedding, semantic retrieval |
+| **RAG Agent** | FAISS + HuggingFace `all-MiniLM-L6-v2` + GPT-4o-mini | PDF chunking, embedding, semantic retrieval |
 | **MCP Server** | FastAPI | Exposes agent tools as HTTP endpoints |
-| **UI** | Streamlit | Chat interface + PDF uploader |
+| **UI** | Gradio | Chat interface + PDF uploader |
 | **Database** | SQLite | Customers, tickets, orders, products |
-| **Vector Store** | FAISS (persisted) | Policy document embeddings |
+| **Vector Store** | FAISS | Policy document embeddings |
+
+---
+
+## Tech Stack
+
+- **Core**: LangChain, LangGraph
+- **LLM**: OpenAI GPT-4o-mini
+- **Embeddings**: HuggingFace `all-MiniLM-L6-v2`
+- **Vector DB**: FAISS
+- **SQL DB**: SQLite
+- **Server**: FastAPI (MCP Server)
+- **UI**: Gradio
+
+---
+
+## Database Overview
+
+The SQLite database contains 4 tables with synthetic customer data:
+
+### `customers`
+| Field | Type | Description |
+|-------|------|-------------|
+| id | INTEGER | Primary key |
+| name | TEXT | Customer name |
+| email | TEXT | Unique email |
+| phone | TEXT | Phone number |
+| tier | TEXT | `standard` / `premium` / `enterprise` |
+| country | TEXT | Country |
+| created_at | TEXT | Account creation date |
+
+**Sample data:**
+| Name | Tier | Country |
+|------|------|---------|
+| Ema Kowalski | premium | Canada |
+| Aisha Ndiaye | enterprise | Canada |
+| Marc Dubois | standard | Canada |
+| Laura Martinez | enterprise | Canada |
+| Sophie Tremblay | premium | Canada |
+| Liam Chen | standard | Canada |
+| Raj Patel | standard | Canada |
+| Kevin O'Brien | standard | Canada |
+
+### `products`
+| Name | Category | Price |
+|------|----------|-------|
+| CloudSync Pro | Software | $49.99 |
+| DataVault Enterprise | Software | $199.99 |
+| SmartRouter X1 | Hardware | $89.99 |
+| SecurePass Manager | Software | $29.99 |
+| DevOps Toolkit | Software | $79.99 |
+
+### `support_tickets`
+| Field | Type | Description |
+|-------|------|-------------|
+| id | INTEGER | Primary key |
+| customer_id | INTEGER | FK → customers |
+| product_id | INTEGER | FK → products |
+| title | TEXT | Ticket title |
+| description | TEXT | Issue description |
+| status | TEXT | `open` / `in_progress` / `resolved` / `closed` |
+| priority | TEXT | `low` / `medium` / `high` / `critical` |
+| created_at | TEXT | Creation date |
+| resolved_at | TEXT | Resolution date |
+| agent_notes | TEXT | Internal notes |
+
+### `orders`
+| Field | Type | Description |
+|-------|------|-------------|
+| id | INTEGER | Primary key |
+| customer_id | INTEGER | FK → customers |
+| product_id | INTEGER | FK → products |
+| quantity | INTEGER | Number of items |
+| total | REAL | Total amount ($) |
+| status | TEXT | `pending` / `shipped` / `delivered` / `returned` |
+| order_date | TEXT | Order date |
 
 ---
 
@@ -46,10 +113,10 @@ SQLite DB  FAISS + PDF chunks
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/customer-support-agent.git
+git clone https://github.com/aminaibam/customer-support-agent.git
 cd customer-support-agent
 python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -67,89 +134,56 @@ cp .env.example .env
 python -m app.database.seed_data
 ```
 
-This creates `data/customer_support.db` with:
-- **8 customers** (standard / premium / enterprise tiers)
-- **5 products** (software + hardware)
-- **10 support tickets** (various statuses and priorities)
-- **10 orders** (including one return)
-
-### 4. (Optional) Add policy PDFs
-
-Drop any company policy PDFs into `data/policies/`, or upload them directly via the Streamlit sidebar. Suggested public sources:
-- [Shopify Refund Policy](https://www.shopify.com/legal/privacy)
-- Any publicly available SLA / Terms of Service PDF
-
----
-
-## Running the Application
-
-### Option A: Streamlit UI only (recommended for demo)
+### 4. Start the MCP Server
 
 ```bash
-streamlit run app/ui/streamlit_app.py
+python -m uvicorn app.mcp_server.server:app --host 0.0.0.0 --port 8000
 ```
 
-Open `http://localhost:8501`
+Interactive API docs available at: `http://localhost:8000/docs`
 
-### Option B: MCP Server only
+### 5. Launch the Gradio UI
 
 ```bash
-python -m app.mcp_server.server
-# API docs: http://localhost:8000/docs
-```
-
-### Option C: Both (production setup)
-
-Terminal 1:
-```bash
-python -m app.mcp_server.server
-```
-
-Terminal 2:
-```bash
-streamlit run app/ui/streamlit_app.py
+python app/ui/gradio_app.py
 ```
 
 ---
 
-## Usage
+## MCP Server Endpoints
 
-### SQL queries (customer data)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/health` | Health check |
+| GET | `/tools` | List available tools |
+| POST | `/tools/query_customers` | Query customer data via SQL Agent |
+| POST | `/tools/query_policies` | Query policy documents via RAG Agent |
+| POST | `/tools/ingest_pdf` | Upload and index a PDF document |
 
-| Example query | What happens |
-|---|---|
-| "Give me a quick overview of Ema's profile and past tickets" | JOINs customers + tickets, formats profile |
-| "Show all critical open tickets" | Filters by priority + status |
-| "Which customers have enterprise accounts?" | Filters by tier |
-| "How much has Aisha spent in total?" | SUM on orders |
-
-### RAG queries (policy documents)
-
-| Example query | What happens |
-|---|---|
-| "What is the refund policy?" | Retrieves top-k chunks, generates summary |
-| "What are the warranty terms?" | Semantic search over ingested PDFs |
-| "What SLA do enterprise customers get?" | Context-aware policy answer |
-
-### Mixed queries (both agents)
-
-| Example query | What happens |
-|---|---|
-| "Can Liam get a refund on his returned order?" | SQL → Liam's order + RAG → refund policy |
+Example:
+```bash
+curl -X POST http://localhost:8000/tools/query_customers \
+     -H "Content-Type: application/json" \
+     -d '{"question": "Give me Ema profile and past tickets"}'
+```
 
 ---
 
-## MCP Server API
+## Usage Examples
 
-```
-GET  /health                   → {"status": "ok"}
-GET  /tools                    → list of available tools
-POST /tools/query_customers    → {"question": "..."} → SQL answer
-POST /tools/query_policies     → {"question": "..."} → RAG answer
-POST /tools/ingest_pdf         → multipart/form-data (file) → ingest status
-```
+### Customer data (SQL Agent)
+- *"Give me a quick overview of customer Ema's profile and past support tickets"*
+- *"Show me all critical open tickets"*
+- *"Which customers have enterprise tier accounts?"*
+- *"How many tickets were resolved last month?"*
 
-Interactive docs: `http://localhost:8000/docs`
+### Policy documents (RAG Agent)
+- *"What is the refund policy?"*
+- *"What are the warranty terms for hardware products?"*
+- *"What SLA do enterprise customers get?"*
+
+### Both agents
+- *"Can Ema get a refund on her returned order based on the refund policy?"*
 
 ---
 
@@ -165,30 +199,14 @@ customer-support-agent/
 │   ├── database/
 │   │   └── seed_data.py         # SQLite schema + synthetic data
 │   ├── mcp_server/
-│   │   └── server.py            # FastAPI MCP server
+│   │   └── server.py            # FastAPI MCP Server
 │   └── ui/
-│       └── streamlit_app.py     # Chat interface + PDF uploader
-├── data/
-│   ├── customer_support.db      # SQLite DB (auto-created)
-│   ├── faiss_index/             # FAISS vector store (auto-created)
-│   ├── policies/                # Drop PDFs here
-│   └── uploads/                 # PDFs uploaded via UI
+│       └── gradio_app.py        # Gradio chat interface
+├── TCS_assignement.ipynb        # Google Colab notebook
 ├── requirements.txt
 ├── .env.example
 └── README.md
 ```
-
----
-
-## Design Decisions
-
-**Why LangGraph?** The orchestrator needs to maintain state across multiple agent calls and support conditional routing. LangGraph's `StateGraph` makes this explicit and debuggable.
-
-**Why FAISS over a managed vector DB?** Zero infrastructure for an assessment demo. FAISS persists to disk and loads instantly. Easily swapped for Pinecone/Weaviate in production.
-
-**Why SQLite?** Portable, zero-config, and sufficient for the demo dataset. The SQL Agent generates standard SQL that works with any database.
-
-**Why GPT-4o-mini?** Cost-efficient for classification and summarization. The model used can be overridden via the `OPENAI_MODEL` environment variable.
 
 ---
 
