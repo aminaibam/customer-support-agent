@@ -33,7 +33,7 @@ are one env var away. Embeddings are always local & free.
                 ▼
         MCP Server (FastMCP)
         ├── query_customers ──►  SQL Agent  ──►  SQLite (read-only)
-        ├── query_policies  ──►  RAG Agent  ──►  Chroma + bge-small embeddings
+        ├── query_policies  ──►  RAG Agent  ──►  FAISS + HuggingFace `all-MiniLM-L6-v2` + GPT-4o-mini
         ├── ingest_pdf      ──►  RAG Agent  ──►  PDF → chunks → vectors
         └── list_policies   ──►  RAG Agent  ──►  documents in the knowledge base
 ```
