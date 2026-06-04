@@ -202,7 +202,6 @@ customer-support-agent/
 │   │   └── server.py            # FastAPI MCP Server
 │   └── ui/
 │       └── gradio_app.py        # Gradio chat interface
-├── TCS_assignement.ipynb        # Google Colab notebook
 ├── requirements.txt
 ├── .env.example
 └── README.md
