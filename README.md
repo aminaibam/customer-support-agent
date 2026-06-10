@@ -172,13 +172,6 @@ ruff check .  # lint
 - The Gradio public tunnel is **off by default** (`GRADIO_SHARE=false`); the MCP server binds to localhost.
 - PDF ingestion is confined to the project's `data/` document directories.
 
-### Demo video
-
-_Add your demo URL here:_ **[paste demo video link]**
-
-Suggested 2–3 min script: run `scripts.bootstrap`, ask the Ema profile question, open
-"View generated SQL & data", ask the Atlassian return-policy question and show the cited
-source, then ask the combined return-eligibility question.
 
 ---
 
@@ -353,11 +346,3 @@ ruff check .  # lint
 - Le tunnel public Gradio est **désactivé par défaut** (`GRADIO_SHARE=false`) ; le serveur MCP écoute en local.
 - L'ingestion PDF est confinée aux dossiers de documents du projet (`data/`).
 
-### Vidéo démo
-
-_Ajoute l'URL de ta démo ici :_ **[coller le lien de la vidéo]**
-
-Script suggéré (2–3 min) : lancer `scripts.bootstrap`, poser la question sur le profil
-d'Ema, ouvrir « View generated SQL & data », poser la question sur la politique de retour
-Atlassian et montrer la source citée, puis poser la question combinée d'éligibilité au
-retour.
