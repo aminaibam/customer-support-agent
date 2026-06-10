@@ -64,7 +64,7 @@ are one env var away. Embeddings are always local & free.
 Requires **Python ≥ 3.10**.
 
 ```bash
-git clone https://github.com/BoubacarHamaBague/customer-support-agent.git
+git clone https://github.com/aminaibam/customer-support-agent.git 
 cd customer-support-agent
 
 python -m venv .venv && source .venv/bin/activate
@@ -244,7 +244,7 @@ gratuits.
 Nécessite **Python ≥ 3.10**.
 
 ```bash
-git clone https://github.com/BoubacarHamaBague/customer-support-agent.git
+git clone https://github.com/aminaibam/customer-support-agent.git 
 cd customer-support-agent
 
 python -m venv .venv && source .venv/bin/activate
